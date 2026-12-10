@@ -26,9 +26,9 @@ release is cut.
   versions off a beta is never offered. Releases are now signed that way;
   ones published before this cannot be installed by this version, which only
   ever installs newer ones.
-- **An AppImage kept in a folder you cannot write to no longer offers an
+- **An AppImage kept in a folder without write access no longer offers an
   update it cannot install** (#33). It failed with "Permission denied" after
-  you clicked; the notice now says so up front and shows the release page.
+  the button was clicked; the notice now says so up front and shows the release page.
 - **The README and `docs/CONTRACT.md` describe what the app does today**
   (#34). The README no longer says the app can update everything installed in
   one go (the Update all button was removed), and the contract lists only the
