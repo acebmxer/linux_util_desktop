@@ -13,6 +13,13 @@ release is cut.
 
 ### Fixed
 
+- **A question left unanswered no longer loses its answer box** (#45). About a
+  minute after a program such as dnf asked "Is this ok [y/N]:", the system
+  sent an invisible control message (systemd's context marker) to the
+  terminal. The app took it for new output, took the answer box away and,
+  because it did not ignore that message when reading the question line, no
+  longer saw a question to offer it for. Such messages are now ignored when
+  reading the line, and the box stays until the question line itself changes.
 - **The window no longer freezes while shortcuts are checked or changed**
   (#39). On the first launch, when Settings opened, and when shortcut changes
   were saved, the window stopped responding until KDE's or GNOME's own tools
