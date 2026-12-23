@@ -3,26 +3,46 @@
 
 use super::*;
 
-/// Drops ANSI escape sequences and keeps only what a carriage return left last.
+/// Drops terminal escape sequences and keeps only what a carriage return left
+/// last: colours and cursor moves (`ESC [ ...`), operating-system commands such
+/// as a window title or systemd's context marker (`ESC ] ... BEL` or `ESC ] ...
+/// ESC \`), and character-set selections. An unfinished sequence at the end of
+/// the line is dropped too, so the text before it is what is left.
 pub(crate) fn clean_line(raw: &[u8]) -> String {
+    enum State {
+        Text,
+        Esc,
+        Csi,
+        Osc,
+        OscEsc,
+        SkipOne,
+    }
     let text = String::from_utf8_lossy(raw);
     let text = text.trim_end_matches(['\n', '\r']);
     let text = text.rsplit('\r').next().unwrap_or("");
     let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' {
-            if chars.peek() == Some(&'[') {
-                chars.next();
-                for n in chars.by_ref() {
-                    if n.is_ascii_alphabetic() {
-                        break;
-                    }
-                }
+    let mut state = State::Text;
+    for c in text.chars() {
+        state = match state {
+            State::Text if c == '\x1b' => State::Esc,
+            State::Text => {
+                out.push(c);
+                State::Text
             }
-        } else {
-            out.push(c);
-        }
+            State::OscEsc if c == '\\' => State::Text,
+            State::Esc | State::OscEsc => match c {
+                '[' => State::Csi,
+                ']' => State::Osc,
+                '(' | ')' | '*' | '+' | '#' | '%' => State::SkipOne,
+                _ => State::Text,
+            },
+            State::Csi if ('\x40'..='\x7e').contains(&c) => State::Text,
+            State::Csi => State::Csi,
+            State::Osc if c == '\x07' => State::Text,
+            State::Osc if c == '\x1b' => State::OscEsc,
+            State::Osc => State::Osc,
+            State::SkipOne => State::Text,
+        };
     }
     out
 }
@@ -142,15 +162,25 @@ impl Prompt {
     }
 
     fn output(&mut self, app: &AppHandle, line_tail: Option<&str>) {
-        self.last_output = Some(Instant::now());
-        match line_tail {
-            Some(tail) => self.open_line = tail.to_string(),
-            None => self.open_line.clear(),
-        }
-        if self.guessed {
-            self.guessed = false;
+        if self.note_output(line_tail) {
             Self::hide(app);
         }
+    }
+
+    /// Records output and says whether a guessed answer box must go: only when
+    /// the question line itself changed (an answer echoed, more text, a new
+    /// line). Output that leaves the visible line as it was, such as an
+    /// escape sequence a program sends while it waits, keeps the box.
+    pub(super) fn note_output(&mut self, line_tail: Option<&str>) -> bool {
+        self.last_output = Some(Instant::now());
+        let line = line_tail.unwrap_or("");
+        let changed = line != self.open_line;
+        self.open_line = line.to_string();
+        if self.guessed && changed {
+            self.guessed = false;
+            return true;
+        }
+        false
     }
 
     fn signal(&mut self, app: &AppHandle, signal: &str) {
@@ -339,6 +369,35 @@ mod tests {
         assert_eq!(l.tail().as_deref(), Some("Is this ok [y/N]: "));
         l.feed("y\r\n");
         assert_eq!(l.tail(), None);
+    }
+
+    #[test]
+    fn escape_sequences_are_dropped_from_the_open_line() {
+        assert_eq!(clean_line(b"\x1b[?25hIs this ok [y/N]: "), "Is this ok [y/N]: ");
+        // An operating-system command ends at BEL or at ESC \ (systemd's
+        // context marker, a window title) and never counts as text.
+        assert_eq!(clean_line(b"Is this ok [y/N]: \x1b]3008;start=ab;user=u;pid=1\x1b\\"), "Is this ok [y/N]: ");
+        assert_eq!(clean_line(b"Password: \x1b]0;title\x07"), "Password: ");
+        assert_eq!(clean_line(b"Password: \x1b]3008;start=ab;user"), "Password: ", "cut off by the end of a read");
+        assert_eq!(clean_line(b"a\x1b]0;t\x1b[31mred\x1b(Bz"), "aredz");
+    }
+
+    #[test]
+    fn invisible_output_leaves_a_waiting_question_alone() {
+        // dnf's question, then (a minute later) a systemd context marker.
+        let mut lines = OpenLine::default();
+        lines.feed("Total size: 361 MiB\r\nIs this ok [y/N]: ");
+        let mut prompt = Prompt::default();
+        assert!(!prompt.note_output(lines.tail().as_deref()));
+        prompt.guessed = true;
+        lines.feed("\x1b]3008;start=900c;user=u;hostname=h;pid=1\x1b\\");
+        assert!(!prompt.note_output(lines.tail().as_deref()), "box stays");
+        assert!(prompt.guessed);
+        assert!(looks_like_question(&prompt.open_line), "{:?}", prompt.open_line);
+        // The answer echoed, then a new line: the question is over.
+        lines.feed("y\r\n");
+        assert!(prompt.note_output(lines.tail().as_deref()), "box goes");
+        assert!(!prompt.guessed);
     }
 
     #[test]

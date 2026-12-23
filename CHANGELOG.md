@@ -11,6 +11,86 @@ release is cut.
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-22
+
+### Changed
+
+- **Bundles linux_util v1.14.0** (was v1.13.1). New: Docker Sandboxes
+  (Development, AI Tools), which runs AI coding agents in their own microVMs
+  (Ubuntu 24.04 and newer), WinBoat (Productivity), which runs Windows
+  applications as ordinary windows on the Linux desktop, and six more
+  terminals (Konsole, Kwi, Ptyxis, Terminator, Xfce Terminal and Yakuake)
+  under System Tools. WinApps now asks for the Windows VM's RAM, CPU cores and
+  disk size, and WinApps and WinBoat ask which monitors to use. From a full
+  code audit: uninstalling Neovim, Podman, Bottles, DBeaver, Joplin, Lutris or
+  Docker keeps your own data and says which folders were kept, and removing a
+  terminal or CUPS on Debian and Ubuntu no longer takes a whole desktop with
+  it. Install failures for Docker, OpenTofu, Oh My Zsh and Homebrew are
+  reported instead of ending in "installed successfully". The reboot offer
+  works on Fedora 41 and newer, Thorough Cleanup removes orphaned packages on
+  Fedora and RHEL clones, and downloads are checked before they run as root.
+
+### Fixed
+
+- **A question left unanswered no longer loses its answer box** (#45). About a
+  minute after a program such as dnf asked "Is this ok [y/N]:", the system
+  sent an invisible control message (systemd's context marker) to the
+  terminal. The app took it for new output, took the answer box away and,
+  because it did not ignore that message when reading the question line, no
+  longer saw a question to offer it for. Such messages are now ignored when
+  reading the line, and the box stays until the question line itself changes.
+- **The window no longer freezes while shortcuts are checked or changed**
+  (#39). On the first launch, when Settings opened, and when shortcut changes
+  were saved, the window stopped responding until KDE's or GNOME's own tools
+  answered, which could take up to 25 seconds if the panel was slow. The
+  end-of-run check for a pending reboot no longer holds the window either.
+- **An update is only installed from the files of the release it names**
+  (#40). A beta and the stable release of one version have files with the same
+  names, each validly signed, so a faked reply from GitHub could have handed a
+  stable-channel user a beta. Each file must now come from that release's own
+  download address, the signature must name the release, and with beta
+  versions off a beta is never offered. Releases are now signed that way;
+  ones published before this cannot be installed by this version, which only
+  ever installs newer ones.
+- **An AppImage kept in a folder without write access no longer offers an
+  update it cannot install** (#33). It failed with "Permission denied" after
+  the button was clicked; the notice now says so up front and shows the release page.
+- **The README and `docs/CONTRACT.md` describe what the app does today**
+  (#34). The README no longer says the app can update everything installed in
+  one go (the Update all button was removed), and the contract lists only the
+  linux_util options the app passes.
+- **The reboot offer matches linux_util's menu again** (#32). Applying
+  Unattended Upgrades or Configure Unattended Upgrades no longer offers a
+  reboot. Under WSL 2, any run that changed something now offers to restart
+  WSL, so the Windows Start menu shows the change. On Arch and distros built on
+  it, the app now also sees a pending reboot after an upgrade replaced the
+  running kernel or system libraries still in use.
+- **A dry run no longer offers a reboot** (#31).
+- **Each item in a run ends as soon as its script does** (#30). Every item
+  waited an extra 2 seconds after its script had finished, so a queue of 10
+  took 20 seconds longer, and pressing Cancel in those 2 seconds marked an item
+  that had already succeeded as cancelled and skipped the reboot offer. A
+  Cancel that comes after a script has finished now only skips the items after
+  it.
+- **Cancel pressed just as an item starts now stops that item** (#41). Before,
+  the item ran to the end and only the items after it were skipped.
+- **An update download that stops receiving data no longer hangs** (#29). If
+  the connection stalled partway through (Wi-Fi dropped, the laptop slept),
+  the download waited forever, Cancel did nothing, and every later action said
+  "Another action is already running" until the app was restarted. Now the
+  download fails after 60 seconds with nothing received, and Cancel stops it
+  at once. A slow connection that keeps sending is never cut off.
+
+### Security
+
+- **The development build tool, Vite, now needs version 6.4.6 or later**
+  (GHSA-p4f5-76q4-ffq7). Older Vite versions let anyone who could reach a
+  development server over the network run code on that machine. That server
+  only runs with `npm run dev` or `npm run tauri dev`, and Vite is not part of
+  the released app. The
+  lockfile on `dev` already had 6.4.6; `package.json` now asks for it too, so a
+  reinstall can't go back to an affected version.
+
 ## [0.3.3] - 2026-11-25
 
 ### Changed
