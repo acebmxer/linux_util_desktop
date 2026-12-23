@@ -11,6 +11,25 @@ release is cut.
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-22
+
+### Changed
+
+- **Bundles linux_util v1.14.0** (was v1.13.1). New: Docker Sandboxes
+  (Development, AI Tools), which runs AI coding agents in their own microVMs
+  (Ubuntu 24.04 and newer), WinBoat (Productivity), which runs Windows
+  applications as ordinary windows on the Linux desktop, and six more
+  terminals (Konsole, Kwi, Ptyxis, Terminator, Xfce Terminal and Yakuake)
+  under System Tools. WinApps now asks for the Windows VM's RAM, CPU cores and
+  disk size, and WinApps and WinBoat ask which monitors to use. From a full
+  code audit: uninstalling Neovim, Podman, Bottles, DBeaver, Joplin, Lutris or
+  Docker keeps your own data and says which folders were kept, and removing a
+  terminal or CUPS on Debian and Ubuntu no longer takes a whole desktop with
+  it. Install failures for Docker, OpenTofu, Oh My Zsh and Homebrew are
+  reported instead of ending in "installed successfully". The reboot offer
+  works on Fedora 41 and newer, Thorough Cleanup removes orphaned packages on
+  Fedora and RHEL clones, and downloads are checked before they run as root.
+
 ### Fixed
 
 - **A question left unanswered no longer loses its answer box** (#45). About a
