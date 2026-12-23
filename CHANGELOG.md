@@ -62,6 +62,16 @@ release is cut.
   download fails after 60 seconds with nothing received, and Cancel stops it
   at once. A slow connection that keeps sending is never cut off.
 
+### Security
+
+- **The development build tool, Vite, now needs version 6.4.6 or later**
+  (GHSA-p4f5-76q4-ffq7). Older Vite versions let anyone who could reach a
+  development server over the network run code on that machine. That server
+  only runs with `npm run dev` or `npm run tauri dev`, and Vite is not part of
+  the released app. The
+  lockfile on `dev` already had 6.4.6; `package.json` now asks for it too, so a
+  reinstall can't go back to an affected version.
+
 ## [0.3.3] - 2026-11-25
 
 ### Changed
